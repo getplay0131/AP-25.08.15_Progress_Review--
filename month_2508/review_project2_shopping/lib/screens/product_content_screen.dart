@@ -9,7 +9,9 @@ class ProductContentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final args =
+        ModalRoute.of(context)?.settings.arguments
+            as Map?; //아규먼트를 가져오며 맵 타입으로 변환
     final product? item = args?['product'] as product?;
 
     if (item == null) {
@@ -23,13 +25,15 @@ class ProductContentScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: Consumer<CartProvider>(
+              // CartProvider를 사용하여 장바구니 아이콘에 배지 표시 > 컨슈머로 장바구니 상태를 구독
+              // CartProvider의 상태가 변경될 때마다 이 빌더가 호출되어 UI를 업데이트
               builder: (context, cart, child) {
                 return Badge(
                   label: Text("${cart.itemCount}"),
                   child: IconButton(
                     icon: const Icon(Icons.shopping_cart),
                     onPressed: () {
-                      Navigator.pushNamed(context, '/cart');
+                      Navigator.pushNamed(context, '/cart'); // 장바구니 화면으로 이동
                     },
                   ),
                 );
@@ -57,18 +61,18 @@ class ProductContentScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              item.productName ?? '',
+                              item.getProductName, // REFACTOR: getter 재사용
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Text(item.description ?? ''),
+                            Text(item.getDescription), // getter
                             const SizedBox(height: 12),
-                            Text('가격: ₩${item.price}'),
-                            Text('재고: ${item.stock}'),
-                            Text('카테고리: ${item.categoryType?.name ?? ''}'),
+                            Text('가격: ₩${item.getPrice}'),
+                            Text('재고: ${item.getStock}'),
+                            Text('카테고리: ${item.getCategoryType.name}'),
                           ],
                         ),
                       ),
@@ -76,47 +80,43 @@ class ProductContentScreen extends StatelessWidget {
                     // 장바구니 추가 버튼
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final cartItem = CartItem(
-                            productId: item.productId ?? '',
-                            productName: item.productName ?? '',
-                            price: item.price ?? 0,
-                            quantity: 1,
-                            categoryType:
-                                item.categoryType ?? category.ELECTRONICS,
-                            imageUrl: item.imageUrl,
-                            description: item.description,
-                          );
-                          Provider.of<CartProvider>(
-                            context,
-                            listen: false,
-                          ).addItem(cartItem);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('장바구니에 추가되었습니다.')),
+                      child: Consumer<CartProvider>(
+                        // 장바구니 상태를 구독
+                        builder: (context, cartProvider, _) {
+                          final inCart = cartProvider.isInCart(
+                            item.getProductId,
+                          ); // REFACTOR: 별칭 메서드 사용
+                          return ElevatedButton(
+                            onPressed: () {
+                              if (!inCart) {
+                                // 이미 있으면 재추가 방지
+                                // REFACTOR: CartItem.fromProduct 사용
+                                final cartItem = CartItem.fromProduct(
+                                  item,
+                                  quantity: 1,
+                                );
+                                cartProvider.addItem(cartItem); // 장바구니에 추가
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('장바구니에 추가되었습니다.'),
+                                  ),
+                                );
+                              }
+                            },
+                            // 해당 상품이 장바구니에 존재 유무시 버튼 색의 차이 설정
+                            child: Text(inCart ? '장바구니에 있음' : '장바구니에 추가'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: inCart
+                                  ? Colors.grey
+                                  : Colors.blue,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                            ),
                           );
                         },
-                        // 해당 상품이 장바구니에 존재 유무시 버튼 색의 차이 설정
-                        child: Text(
-                          Provider.of<CartProvider>(
-                                context,
-                              ).containsItem(item.productId ?? '')
-                              ? '장바구니에 있음'
-                              : '장바구니에 추가',
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              Provider.of<CartProvider>(
-                                context,
-                              ).containsItem(item.productId ?? '')
-                              ? Colors.grey
-                              : Colors.blue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                        ),
                       ),
                     ),
                   ],

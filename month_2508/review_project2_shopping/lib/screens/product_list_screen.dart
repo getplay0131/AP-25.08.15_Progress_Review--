@@ -1,3 +1,6 @@
+// 25-08-15
+// 자기화 표시한곳 까지 진행
+// TODO : 주석으로 기능과 로직 정리 후 그날 투두 진행하기.
 import 'package:flutter/material.dart';
 import 'package:review_project2_shopping/models/cart_provider.dart';
 import 'package:review_project2_shopping/models/product.dart';
@@ -27,7 +30,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
   List<product> productList = [];
   List<product> filteredList = [];
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>(); // 폼 키
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController =
+      TextEditingController(); // 검색 컨트롤러
   String _errorMessage = '';
   category? selectedCategory; // 선택된 카테고리
   bool showFavoritesOnly = false; // 좋아요 필터링 여부
@@ -73,7 +77,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
   @override
   void initState() {
     super.initState();
-    productList.addAll(initialProducts);
+    productList.addAll(initialProducts); // 초기 상품 목록 추가
     filteredList = List.from(productList);
   }
 
@@ -84,7 +88,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   // 입력값 검색 메서드
   void performSearch() {
-    String keyword = _searchController.text.trim();
+    String keyword = _searchController.text.trim(); // 검색어
 
     // 선택된 카테고리가 null인 경우 전체 상품 목록을 기준으로 필터링
     List<product> baseList = selectedCategory == null
@@ -96,10 +100,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
       setState(() {
         _errorMessage = '';
         filteredList = baseList.where((p) {
-          final name = (p.productName ?? '').toLowerCase();
-          final desc = (p.description ?? '').toLowerCase();
-          final priceStr = (p.price ?? 0).toString();
-          final categoryEng = (p.categoryType?.name ?? '').toLowerCase();
+          // REFACTOR: getter 활용으로 null 방어 중복 제거
+          final name = p.getProductName.toLowerCase();
+          final desc = p.getDescription.toLowerCase();
+          final priceStr = p.getPrice.toString();
+          final categoryEng = p.getCategoryType.name.toLowerCase();
           final categoryKorStr = categoryKor[p.categoryType] ?? '';
           final keywordLower = keyword.toLowerCase();
 
@@ -156,7 +161,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
               selected: showFavoritesOnly,
               onSelected: (selected) {
                 setState(() {
-                  showFavoritesOnly = selected;
+                  showFavoritesOnly = selected; // 좋아요 필터링 상태 변경
                   filterByFavorites(favoriteProvider);
                 });
               },
@@ -167,10 +172,13 @@ class _ProductListScreenState extends State<ProductListScreen> {
     );
   }
 
+  // 여기부터 이해 및 주석으로 정리 필요 [ 작성일 : 25-08-15]
   void filterByFavorites(FavoriteProvider favoriteProvider) {
     if (showFavoritesOnly) {
       filteredList = productList
-          .where((p) => favoriteProvider.isFavorite(p.productId ?? ''))
+          .where(
+            (p) => favoriteProvider.isFavorite(p.getProductId),
+          ) // REFACTOR: getter 사용
           .toList();
     } else {
       filteredList = selectedCategory == null
@@ -239,7 +247,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
           final displayList = showFavoritesOnly
               ? filteredList
                     .where(
-                      (p) => favoriteProvider.isFavorite(p.productId ?? ''),
+                      (p) => favoriteProvider.isFavorite(
+                        p.getProductId,
+                      ), // REFACTOR: getter 사용
                     )
                     .toList()
               : filteredList;
@@ -290,7 +300,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                               ? tempProduct
                               : displayList[index];
                           final isFav = favoriteProvider.isFavorite(
-                            item.productId ?? '',
+                            item.getProductId, // REFACTOR: getter 사용
                           );
                           return Card(
                             margin: const EdgeInsets.all(4),
@@ -307,7 +317,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          item.productName ?? '',
+                                          item.getProductName, // getter
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -324,7 +334,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                           ),
                                           onPressed: () {
                                             favoriteProvider.toggleFavorite(
-                                              item.productId ?? '',
+                                              item.getProductId, // getter
                                             );
                                             if (showFavoritesOnly) {
                                               filterByFavorites(
@@ -337,7 +347,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      item.description ?? '',
+                                      item.getDescription, // getter
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -359,13 +369,13 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '₩${item.price}',
+                                      '₩${item.getPrice}', // getter
                                       style: const TextStyle(
                                         color: Colors.green,
                                       ),
                                     ),
                                     Text(
-                                      '재고: ${item.stock}',
+                                      '재고: ${item.getStock}', // getter
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                     Text(
